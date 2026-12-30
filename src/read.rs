@@ -7,12 +7,11 @@ pub fn read(content: &str, key: &str, grab: usize) -> Option<u64> {
     None
 }
 
-// Nao compreendi muito
-pub fn _camp<'a>(content: &'a str, key: &str) -> Option<Vec<&'a str>> {
+pub fn read_text(content: &str, key: &str) -> Option<String> {
     for line in content.lines() {
         if line.starts_with(key) {
-            let block: Vec<&str> = line.split_whitespace().collect();
-            return Some(block);
+            let (_, valor) = line.split_once(':')?;
+            return Some(valor.trim().to_string());
         }
     }
     None
