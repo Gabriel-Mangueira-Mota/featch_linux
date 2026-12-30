@@ -1,5 +1,4 @@
 struct Memory {
-    memory_info: String,
     total: u64,
     free: u64,
     available: u64,
@@ -8,30 +7,63 @@ struct Memory {
 }
 
 impl Memory {
-    fn convert(total: u64, free: u64, available: u64, swap: u64, swap_free: u64) -> MemoryMIB {
-        let mib = 1024;
+    fn convert(total: u64, free: u64, available: u64, swap: u64, swap_free: u64) -> Self {
+        let mb = 1024;
 
-        MemoryMIB {
-            total: (total / mib) as u32,
-            free: (free / mib) as u32,
-            available: (available / mib) as u32,
-            swap: (swap / mib) as u32,
-            swap_free: (swap_free / mib) as u32,
+        Self {
+            total: total / mb,
+            free: free / mb,
+            available: available / mb,
+            swap: swap / mb,
+            swap_free: swap_free / mb,
         }
     }
 }
 
-fn read(memory_info: u64) -> u64 {}
-fn main() {
-    //let mut mem_avaliabe: u64 = 0;
-    let memoria_info = std::fs::read_to_string("/proc/meminfo").unwrap();
+struct Content {
+    memory_content: String,
+}
 
-    for line in memoria_info.lines() {
-        let block: Vec<&str> = line.split_whitespace().collect();
-        if line.starts_with("MemTotal") {
-            mem_total = block[1].parse().unwrap();
+fn read(content: &str, key: &str, grab: usize) -> Option<u64> {
+    for line in content.lines() {
+        if line.starts_with(key) {
+            return line.split_whitespace().nth(grab)?.parse().ok();
         }
     }
+    None
+}
 
-    println!("{:?}", mem_total);
+fn main() {
+    let cotent = Content {
+        memory_content: std::fs::read_to_string("/proc/meminfo").unwrap(),
+    };
+
+    let memory_key = [
+        String::from("MemTotal"),
+        String::from("MemFree"),
+        String::from("MemAvailable"),
+        String::from("SwapTotal"),
+        String::from("SwapFree"),
+    ];
+
+    let grab = [0, 1, 2, 3, 4, 5, 6, 7];
+
+    let memory = Memory::convert(
+        read(&cotent.memory_content, &memory_key[0], grab[1]).expect("ERROR: MEMORY TOTAL"),
+        read(&cotent.memory_content, &memory_key[1], grab[1]).expect("ERROR: MEMORY FREE"),
+        read(&cotent.memory_content, &memory_key[2], grab[1]).expect("ERROR: MEMORY AVAILABLE"),
+        read(&cotent.memory_content, &memory_key[3], grab[1]).expect("ERROR: MEMORY SWAP"),
+        read(&cotent.memory_content, &memory_key[4], grab[1]).expect("ERROR: MEMORY SWAP_FREE"),
+    );
+
+    println!(
+        "
+        Memory
+        Total: {}mb
+        Free: {}mb
+        Available: {}mb
+        Swap: {}mb
+        Swap free: {}mb ",
+        memory.total, memory.free, memory.available, memory.swap, memory.swap_free
+    );
 }
